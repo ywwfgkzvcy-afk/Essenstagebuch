@@ -101,6 +101,7 @@ async function tagSeite() {
       fotoAdresse
         ? el('a', { class: 'btn', href: fotoAdresse, target: '_blank', rel: 'noopener noreferrer' }, 'Foto machen')
         : knopf('Foto machen', () => { zustand.tab = 'mehr'; zeichne().then(() => { $('fotoAdresse').focus(); melde('Trage einmalig die Adresse deiner Foto-Seite ein.'); }); }),
+      el('p', { class: 'mut tipp' }, 'Ergebnis kopiert? „Einfügen“ tippen, dann auf die kleine Blase „Einsetzen“.'),
       el('div', { class: 'zwei stapel' }, knopf('Einfügen', ausZwischenablage, 'btn sec'), knopf('Von Hand', () => editor(leererEintrag(), { neu: true }), 'btn sec'))),
     ...K.MAHLZEITEN.map(m => {
       const e = liste.filter(x => x.mahlzeit === m);
@@ -117,20 +118,31 @@ function eintragZeile(e) {
 
 // ---------- Einfügen ----------
 async function ausZwischenablage() {
-  let text = null;
+  if (document.querySelector('dialog[open]')) return;
+  let text = '';
+  // iOS zeigt erst eine kleine Blase „Einsetzen“ und hält die Seite solange an (Hinweis steht deshalb fest bei den Knöpfen).
   try { text = await navigator.clipboard.readText(); } catch (e) { /* abgelehnt oder nicht möglich: Textfeld */ }
-  if (text == null) return einfuegeDialog('', 'Die Zwischenablage konnte nicht gelesen werden. Füge den Text hier ein.');
+  if (document.querySelector('dialog[open]')) return; // zweimal getippt: der andere Aufruf war schneller
+  if (!text || !text.trim()) return einfuegeDialog('', ''); // iOS meldet auch bei Ablehnung manchmal nur „leer“
   try { await uebernimm(text); } catch (e) { einfuegeDialog(text.length <= 50000 ? text : '', fehlerText(e)); }
 }
 function einfuegeDialog(text, hinweis) {
   const d = $('einfuegen');
   const feld = el('textarea', { value: text, autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
   const fehler = el('p', { class: 'fehler', role: 'alert' }, hinweis);
+  const pruefen = async () => { try { const o = await vorbereiten(feld.value); schliesse(d); editor(o, { neu: true, ausFoto: true }); } catch (e) { fehler.textContent = fehlerText(e); } };
+  // Einsetzen ersetzt den Inhalt und prüft sofort, „Prüfen“ ist nur noch für Handarbeit nötig.
+  feld.addEventListener('paste', e => {
+    const t = e.clipboardData?.getData('text/plain');
+    if (!t) return;
+    e.preventDefault(); feld.value = t; pruefen();
+  });
   d.replaceChildren(el('div', { class: 'blatt' },
-    el('div', { class: 'kopf' }, el('h1', {}, 'Ergebnis einfügen')), fehler,
+    el('div', { class: 'kopf' }, el('h1', {}, 'Ergebnis einfügen')),
+    el('p', {}, 'Tippe in das Feld und dann auf „Einsetzen“. Die Vorschau öffnet sich von selbst.'), fehler,
     el('label', {}, 'Text aus der Foto-Seite', feld),
     el('div', { class: 'stapel' },
-      knopf('Prüfen', async () => { try { const o = await vorbereiten(feld.value); schliesse(d); editor(o, { neu: true, ausFoto: true }); } catch (e) { fehler.textContent = fehlerText(e); } }),
+      knopf('Prüfen', pruefen),
       knopf('Abbrechen', () => schliesse(d), 'btn sec'))));
   d.showModal();
 }

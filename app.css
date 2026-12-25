@@ -69,3 +69,4 @@ a{color:var(--acc)}
 input:disabled{background:transparent;color:var(--text);-webkit-text-fill-color:var(--text);opacity:1;border-style:dashed}
 input[type=date],select{height:46px}
 a.btn{text-align:center;text-decoration:none}
+.tipp{margin:14px 0 0}
