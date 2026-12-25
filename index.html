@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Esstagebuch">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141513" media="(prefers-color-scheme: dark)">
+<title>Esstagebuch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main id="ansicht"><p class="mut">Wird geladen …</p></main>
+<nav id="tabs" aria-label="Bereiche">
+  <button type="button" data-tab="tag">Tagebuch</button>
+  <button type="button" data-tab="woche">Woche</button>
+  <button type="button" data-tab="mehr">Mehr</button>
+</nav>
+<dialog id="editor" aria-label="Mahlzeit bearbeiten"></dialog>
+<dialog id="einfuegen" aria-label="Ergebnis einfügen"></dialog>
+<dialog id="auswahl" aria-label="Lebensmittel zuordnen"></dialog>
+<div id="meldung" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
