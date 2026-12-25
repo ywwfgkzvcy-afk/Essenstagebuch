@@ -157,6 +157,13 @@ export function importPruefen(text, jetzt = new Date()) {
   return { zeit, gericht, teile, schluessel };
 }
 
+/** Adresse der Foto-Seite: nur Artefakte auf claude.ai, damit der Knopf nirgendwo anders hinführt. */
+export function fotoAdressePruefen(text) {
+  const m = /^(https:\/\/claude\.ai\/(?:public\/)?artifacts?\/[\w-]+)\/?(?:[?#]\S*)?$/.exec(String(text).trim());
+  if (!m) throw new Fehler('Bitte die vollständige Adresse deines Claude-Artefakts eintragen: https://claude.ai/artifact/…');
+  return m[1];
+}
+
 /** „1,5“ oder „1.5“ -> 1.5; leer -> null; Unsinn -> NaN */
 export function zahlLesen(s) {
   s = String(s).trim();

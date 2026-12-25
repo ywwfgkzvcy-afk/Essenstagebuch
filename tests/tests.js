@@ -35,6 +35,10 @@ export function lauf(B) {
     gleich(K.montagVon('2027-01-03'), '2026-12-28'); gleich(K.montagVon('2026-12-28'), '2026-12-28'); gleich(K.tagPlus('2026-03-28', 2), '2026-03-30'); gleich(K.tagPlus('2026-10-24', 2), '2026-10-26');
   });
   test('Datum: Prüfung', () => { gleich([K.istTag('2028-02-29'), K.istTag('2027-02-29'), K.istTag(''), K.istTag('abc')], [true, false, false, false]); });
+  test('Foto-Adresse: nur Claude-Artefakte', () => {
+    gleich(K.fotoAdressePruefen(' https://claude.ai/artifact/Abc123?x=1#y '), 'https://claude.ai/artifact/Abc123');
+    for (const u of ['', 'claude.ai/artifact/a', 'http://claude.ai/artifact/a', 'https://claude.ai.boese.de/artifact/a', 'https://claude.ai@boese.de/artifact/a', 'javascript:alert(1)', 'https://claude.ai/', 'https://claude.ai:444/artifact/a']) wirft(() => K.fotoAdressePruefen(u), 'https://claude.ai/');
+  });
   test('Zahl lesen', () => { gleich([K.zahlLesen('1,5'), K.zahlLesen('1.5'), K.zahlLesen('')], [1.5, 1.5, null]); if (![K.zahlLesen('-1'), K.zahlLesen('1e3'), K.zahlLesen('12 g')].every(Number.isNaN)) throw new Error('nicht NaN'); });
 
   const L = new Map(B.lebensmittel.map(z => { const o = K.blsObjekt(B.spalten, z); return [o.code, o]; }));

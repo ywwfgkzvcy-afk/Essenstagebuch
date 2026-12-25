@@ -1,5 +1,5 @@
 // Macht die App offline nutzbar. Bei jeder Änderung an der App VERSION erhöhen.
-const VERSION = 'esstagebuch-1';
+const VERSION = 'esstagebuch-2';
 const DATEIEN = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'js/app.js', 'js/kern.js', 'js/suche.js', 'js/speicher.js', 'js/diagramm.js',
   'data/bls.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(

@@ -9,6 +9,7 @@ const zustand = { tab: 'tag', tag: heute(), montag: K.montagVon(heute()), wert: 
 let bls = null;            // {spalten, version, quelle, ...}
 const lebensmittel = new Map();
 let suche = null;
+let fotoAdresse = null;    // liegt nur in der IndexedDB, nie im Code
 let gemerkt = new Map();   // Name -> BLS-Code oder null
 const finde = code => lebensmittel.get(code) || null;
 const kennt = code => lebensmittel.has(code);
@@ -96,7 +97,11 @@ async function tagSeite() {
         ? [el('div', { class: 'gross' }, summenText(kcal, 'kcal')), kopfWerte(teile), offenHinweis(teile),
           el('details', {}, el('summary', {}, 'Alle Nährwerte'), naehrwertTabelle(teile))]
         : el('p', { class: 'mut' }, 'Noch nichts eingetragen.')),
-    el('div', { class: 'zwei card' }, knopf('Einfügen', ausZwischenablage), knopf('Von Hand', () => editor(leererEintrag(), { neu: true }), 'btn sec')),
+    el('div', { class: 'card' },
+      fotoAdresse
+        ? el('a', { class: 'btn', href: fotoAdresse, target: '_blank', rel: 'noopener noreferrer' }, 'Foto machen')
+        : knopf('Foto machen', () => { zustand.tab = 'mehr'; zeichne().then(() => { $('fotoAdresse').focus(); melde('Trage einmalig die Adresse deiner Foto-Seite ein.'); }); }),
+      el('div', { class: 'zwei stapel' }, knopf('Einfügen', ausZwischenablage, 'btn sec'), knopf('Von Hand', () => editor(leererEintrag(), { neu: true }), 'btn sec'))),
     ...K.MAHLZEITEN.map(m => {
       const e = liste.filter(x => x.mahlzeit === m);
       return e.length ? el('div', { class: 'card' }, el('h2', {}, m), e.map(eintragZeile)) : null;
@@ -333,8 +338,21 @@ async function mehrSeite() {
   const [anzahl, letzte, dauerhaft] = [(await DB.alleEintraege()).length, await DB.einstellung('sicherung'), await navigator.storage?.persisted?.().catch(() => false)];
   const datei = el('input', { type: 'file', accept: '.json,application/json', onchange: async () => { const f = datei.files[0]; datei.value = ''; if (f) await zurueckspielen(f); } });
   const namen = [...gemerkt].sort((a, b) => a[0].localeCompare(b[0], 'de'));
+  const adresse = el('input', { id: 'fotoAdresse', type: 'url', value: fotoAdresse || '', placeholder: 'https://claude.ai/artifact/…', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const adressFehler = el('p', { class: 'fehler', role: 'alert' });
   return [
     el('div', { class: 'kopf' }, el('h1', {}, 'Mehr')),
+    el('div', { class: 'card' }, el('h2', {}, 'Foto-Seite'),
+      el('p', {}, 'Der Knopf „Foto machen“ öffnet dein Claude-Artefakt. Das Foto geht dort an Claude, nicht an diese App. Tippe dort auf „Für Tracking-App kopieren“, schließe das Fenster und tippe hier auf „Einfügen“.'),
+      el('label', {}, 'Adresse', adresse), adressFehler,
+      el('div', { class: 'stapel' }, knopf('Adresse speichern', async () => {
+        try {
+          const neu = adresse.value.trim() || !fotoAdresse ? K.fotoAdressePruefen(adresse.value) : null; // leer = entfernen, falls eine da ist
+          await DB.setzeEinstellung('fotoAdresse', neu); fotoAdresse = neu;
+          if (neu) { zustand.tab = 'tag'; await zeichne(); }
+          melde(neu ? 'Adresse gespeichert.' : 'Adresse entfernt.'); adressFehler.textContent = '';
+        } catch (e) { adressFehler.textContent = fehlerText(e); }
+      }, 'btn sec'))),
     el('div', { class: 'card' }, el('h2', {}, 'Sicherung'),
       el('p', {}, 'Deine Einträge liegen nur auf diesem Gerät. Löschst du die App vom Home-Bildschirm, sind sie weg. Sichere sie deshalb regelmäßig.'),
       el('p', { class: 'mut' }, `${anzahl} Einträge. Letzte Sicherung: ${letzte ? new Date(letzte).toLocaleDateString('de-DE') : 'noch keine'}.`),
@@ -344,7 +362,7 @@ async function mehrSeite() {
         el('span', {}, name, el('br'), el('span', { class: 'mut' }, code ? finde(code)?.name || 'unbekannt' : 'ohne Zuordnung')),
         knopf('Vergessen', async () => { try { await DB.vergessen(name); gemerkt.delete(name); zeichne(); } catch (e) { melde(fehlerText(e)); } }, 'klein')))) : el('p', { class: 'mut' }, 'Noch keine. Bestätige in der Vorschau einen Vorschlag mit „Passt“ oder wähle selbst.')),
     el('div', { class: 'card' }, el('h2', {}, 'Datenschutz'),
-      el('p', {}, 'Die App enthält keine KI, kein Tracking und keine fremden Skripte. Sie sendet nichts und bekommt nie ein Foto, nur den eingefügten Text.'),
+      el('p', {}, 'Die App enthält keine KI, kein Tracking und keine fremden Skripte. Sie sendet nichts und bekommt nie ein Foto, nur den eingefügten Text. „Foto machen“ öffnet eine getrennte Seite bei Claude.'),
       el('p', { class: 'mut' }, dauerhaft ? 'Der Speicher ist als dauerhaft markiert.' : 'Der Speicher ist noch nicht als dauerhaft markiert. Lege die App auf den Home-Bildschirm.')),
     el('div', { class: 'card' }, el('h2', {}, 'Nährwerte'),
       el('p', {}, 'Mit BLS-Zuordnung zählt der BLS-Wert mal Gramm. Ohne Zuordnung zählen nur die geschätzten kcal, alles andere ist unbekannt.'),
@@ -402,6 +420,7 @@ async function start() {
     delete bls.lebensmittel;
     suche = new Suche([...lebensmittel.values()]);
     await ladeGemerkte();
+    fotoAdresse = await DB.einstellung('fotoAdresse') || null;
     await zeichne();
   } catch (e) {
     console.error(e);

@@ -3,7 +3,8 @@
 Ernährungs-Tagebuch als Web-App fürs iPhone. Kein Backend, keine KI, kein Tracking. Alle Einträge bleiben in der IndexedDB des Geräts.
 
 ## Ablauf
-1. Foto-Seite (`Kalorien-Foto.html`, läuft als Claude-Artefakt): Foto schätzen lassen, „Für Tracking-App kopieren“.
+0. Einmalig: unter „Mehr“ die Adresse des Artefakts eintragen. Sie bleibt auf dem Gerät und steht weder im Code noch in der Sicherung.
+1. „Foto machen“ öffnet die Foto-Seite (`Kalorien-Foto.html`, läuft als Claude-Artefakt): Foto schätzen lassen, „Für Tracking-App kopieren“.
 2. Esstagebuch: „Einfügen“, Vorschau prüfen, speichern.
 
 ## Veröffentlichen
